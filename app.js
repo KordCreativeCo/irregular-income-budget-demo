@@ -335,10 +335,10 @@
 
   // Editorial covers: a full-bleed photograph per section, with the wordmark, issue date, a numbered kicker and a headline.
   var COVERS = {
-    today: ['01', 'ed-today.jpg', 'West Village · 7:04 AM'],
-    income: ['02', 'ed-income.jpg', 'Tribeca · 5:40 PM'],
-    vault: ['03', 'ed-vault.jpg', 'Beacon Hill · 8:15 PM'],
-    plan: ['04', 'ed-plan.jpg', 'Charleston · 9:30 AM'],
+    today: ['01', 'ed-today.jpg', 'Upper East Side · 7:10 AM', '50% 52%'],
+    income: ['02', 'ed-income.jpg', 'Midtown · 5:45 PM', '60% 40%'],
+    vault: ['03', 'ed-vault.jpg', 'The envelope edit · 9:00 AM', '40% 50%'],
+    plan: ['04', 'ed-plan.jpg', 'Madison Avenue · 11:20 AM', '70% 30%'],
     setup: ['05', null, '']
   };
   function emph(str) { return esc(str).replace(/\*([^*]+)\*/g, '<em>$1</em>'); }
@@ -356,7 +356,7 @@
       lede = esc(t('hello.accent'));
     } else { head = emph(t('cover.' + tab + '.h')); lede = esc(t('cover.' + tab + '.lede')); }
     if (!cv[1]) return '<header class="cover-plain"><p class="kicker">' + esc(kick) + '</p><h2>' + head + '</h2><p class="lede">' + lede + '</p></header>';
-    return '<header class="cover"><img src="assets/' + cv[1] + '" alt="">' +
+    return '<header class="cover cover-' + tab + '"><img src="assets/' + cv[1] + '" alt="" style="object-position:' + cv[3] + '">' +
       '<div class="cover-top"><div><p class="wordmark">' + wordmarkHtml() + '</p><p class="issue">' + esc(issueText()) + '</p></div></div>' +
       '<div class="cover-inner"><p class="kicker">' + esc(kick) + '</p><h2>' + head + '</h2><p class="lede">' + lede + '</p></div>' +
       '<span class="caption" aria-hidden="true">' + esc(cv[2]) + '</span></header>';
@@ -713,7 +713,7 @@
       [['en', 'English'], ['de', 'Deutsch']].map(function (l) { return '<button data-act="set-lang" data-v="' + l[0] + '" lang="' + l[0] + '" aria-pressed="' + (lang === l[0]) + '">' + l[1] + '</button>'; }).join('') + '</div>';
   }
   function renderWelcome() {
-    return '<section class="welcome" aria-labelledby="welcome-h"><img class="welcome-bg" src="assets/ed-welcome.jpg" alt=""><span class="caption" aria-hidden="true">Hudson Valley · 6:20 PM</span><div class="welcome-card">' +
+    return '<section class="welcome" aria-labelledby="welcome-h"><img class="welcome-bg" src="assets/ed-welcome.jpg" alt=""><span class="caption" aria-hidden="true">Upper East Side · Sunday</span><div class="welcome-card">' +
       '<div class="welcome-cover"><p class="welcome-eb">' + esc(t('ob.eyebrow')) + ' · ' + esc(issueText()) + '</p><p class="welcome-mark">' + wordmarkHtml() + '</p><h2 id="welcome-h">' + esc(t('ob.title')) + '</h2><p class="welcome-sub">' + esc(t('ob.sub')) + '</p></div>' +
       '<div class="welcome-part"><h3 id="lang-l">' + esc(t('place.language')) + '</h3>' + langPicker() + '</div>' +
       '<div class="welcome-part"><h3>' + esc(t('ob.country')) + '</h3><p class="small muted">' + esc(t('ob.countryHint')) + '</p>' + countryPicker() + '</div>' +
