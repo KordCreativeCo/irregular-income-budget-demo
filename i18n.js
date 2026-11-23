@@ -58,6 +58,11 @@ var SwellI18n = (function () {
 
     'note.title': 'Example planner', 'note.body': 'These figures are made up to show how this planner works: a part-time marketing director with three side streams.',
     'hello.morning': 'Good morning', 'hello.afternoon': 'Good afternoon', 'hello.evening': 'Good evening', 'hello.accent': 'Steady money, whatever the month brings.',
+    'cover.no': 'No.', 'cover.issue': 'Issue', 'cover.today': 'The daily brief',
+    'cover.income.h': 'Every stream, *in one place*', 'cover.income.lede': 'Salary and side income, smoothed into one steady figure you can live on.',
+    'cover.vault.h': 'Set aside, *never surprised*', 'cover.vault.lede': 'The tax on every payment, put away before it can be spent.',
+    'cover.plan.h': 'A month, *beautifully kept*', 'cover.plan.lede': 'Bills, rituals and everyday spending, all accounted for.',
+    'cover.setup.h': 'Your budget, *your way*', 'cover.setup.lede': 'Country, tax and your data, gathered in one quiet place.',
     'empty.start': 'Start with what you earn.', 'empty.startSub': 'Add your salary and each side income stream. This planner works out a steady monthly pay, your personal tax set-aside, and a six-month forecast from there.',
 
     'sts.left': { one: '<b>{amt}</b> left for the rest of {month}, {n} day. Rituals have {rituals} of their own still set aside.', other: '<b>{amt}</b> left for the rest of {month}, {n} days. Rituals have {rituals} of their own still set aside.' },

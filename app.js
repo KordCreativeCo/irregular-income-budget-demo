@@ -333,12 +333,33 @@
       (held > 12 ? '<figcaption class="more">' + esc(t('res.more', { n: num1(held - 12) })) + '</figcaption>' : '') + '</figure>';
   }
 
-  // Today's cover: a quiet B&W photograph with the greeting set over it.
-  function cover() {
-    var h = new Date().getHours();
-    var hello = h < 12 ? t('hello.morning') : h < 18 ? t('hello.afternoon') : t('hello.evening');
-    return '<div class="cover"><img src="assets/cover.jpg" alt=""><div class="cover-text"><h2>' + esc(hello) + '</h2>' +
-      '<p class="accent">' + esc(t('hello.accent')) + '</p></div></div>';
+  // Editorial covers: a full-bleed photograph per section, with the wordmark, issue date, a numbered kicker and a headline.
+  var COVERS = {
+    today: ['01', 'ed-today.jpg', 'West Village · 7:04 AM'],
+    income: ['02', 'ed-income.jpg', 'Tribeca · 5:40 PM'],
+    vault: ['03', 'ed-vault.jpg', 'Beacon Hill · 8:15 PM'],
+    plan: ['04', 'ed-plan.jpg', 'Charleston · 9:30 AM'],
+    setup: ['05', null, '']
+  };
+  function emph(str) { return esc(str).replace(/\*([^*]+)\*/g, '<em>$1</em>'); }
+  function issueText() { return dfmt(today, { weekday: 'long', day: 'numeric', month: 'long' }); }
+  function wordmarkHtml() {
+    var name = String(state.settings.planName || '').trim() || GENERIC_NAME;
+    return name === GENERIC_NAME ? 'Irregular Income <em>Budget</em>' : esc(name);
+  }
+  function cover(tab) {
+    var cv = COVERS[tab], kick = t('cover.no') + ' ' + cv[0] + ' · ' + (tab === 'today' ? t('cover.today') : t('tab.' + tab));
+    var head, lede;
+    if (tab === 'today') {
+      var h = new Date().getHours();
+      head = esc(h < 12 ? t('hello.morning') : h < 18 ? t('hello.afternoon') : t('hello.evening'));
+      lede = esc(t('hello.accent'));
+    } else { head = emph(t('cover.' + tab + '.h')); lede = esc(t('cover.' + tab + '.lede')); }
+    if (!cv[1]) return '<header class="cover-plain"><p class="kicker">' + esc(kick) + '</p><h2>' + head + '</h2><p class="lede">' + lede + '</p></header>';
+    return '<header class="cover"><img src="assets/' + cv[1] + '" alt="">' +
+      '<div class="cover-top"><div><p class="wordmark">' + wordmarkHtml() + '</p><p class="issue">' + esc(issueText()) + '</p></div></div>' +
+      '<div class="cover-inner"><p class="kicker">' + esc(kick) + '</p><h2>' + head + '</h2><p class="lede">' + lede + '</p></div>' +
+      '<span class="caption" aria-hidden="true">' + esc(cv[2]) + '</span></header>';
   }
   // The month as a fine measure: one hairline per day, lived days in ink, Mondays taller, today labelled.
   function monthMeasure(mk) {
@@ -376,7 +397,7 @@
   function renderToday(c) {
     var s = c.sts, res = c.res, mk = E.monthKey(today);
     if (!state.streams.length) {
-      return nextSteps() || '<div class="empty"><b>' + esc(t('empty.start')) + '</b><span>' + esc(t('empty.startSub')) + '</span><button class="btn" data-act="add-stream">' + esc(t('btn.addStream')) + '</button></div>';
+      return cover('today') + (nextSteps() || '<div class="empty"><b>' + esc(t('empty.start')) + '</b><span>' + esc(t('empty.startSub')) + '</span><button class="btn" data-act="add-stream">' + esc(t('btn.addStream')) + '</button></div>');
     }
     var leftLine = s.left >= 0
       ? th('sts.left', { amt: fmt(s.left), month: mName(mk, true), n: s.daysLeft, rituals: fmt(s.ritualLeft) })
@@ -387,7 +408,7 @@
         (Number(state.settings.businessExpenses) > 0 ? ' ' + t('sts.note.costs', { costs: fmt(state.settings.businessExpenses / 12) }) : '');
     var status = s.left < 0 ? ['bad', t('sts.overPlan')] : s.left < Math.max(0, s.flexible - s.needs.rituals) * 0.15 ? ['warn', t('sts.low')] : ['good', t('sts.onPlan')];
     if (!state.bills.length) status = ['warn', t('sts.noBills')];
-    var hero = nextSteps() + cover() + '<div class="hero">' +
+    var hero = cover('today') + nextSteps() + '<div class="hero">' +
       '<section class="statement" aria-labelledby="sts-h">' +
       '<h2 class="big num' + (settleNext ? ' settle' : '') + '" id="sts-h">' + fmt(Math.max(0, s.perWeek)) + '</h2>' +
       '<p class="caption">' + esc(s.left >= 0 ? t('sts.safe') : t('sts.hold')) + '</p>' +
@@ -535,7 +556,7 @@
         return '<div class="line"><div class="nm"><b>' + esc(l[0]) + '</b><span>' + esc(t('late.invoices', { n: l[1].invoices })) + '</span></div><span class="num">' + esc(l[1].avgLate ? t('late.days', { n: l[1].avgLate }) : t('late.onTime')) + '</span>' + pill(l[1].avgLate > 14 ? 'overdue' : l[1].avgLate > 3 ? 'invoiced' : 'paid', t(l[1].avgLate > 14 ? 'late.slow' : l[1].avgLate > 3 ? 'late.bit' : 'late.reliable')) + '</div>';
       }).join('') + '</div>' : '<p class="muted">' + esc(t('late.none')) + '</p>');
 
-    return '<div class="grid"><div class="c12">' + forecastCard + '</div><div class="c12">' + invCard + '</div><div class="c7">' + streamsCard + '</div><div class="c5">' + lateCard + '</div></div>';
+    return cover('income') + '<div class="grid"><div class="c12">' + forecastCard + '</div><div class="c12">' + invCard + '</div><div class="c7">' + streamsCard + '</div><div class="c5">' + lateCard + '</div></div>';
   }
 
   // ---------- TAX VAULT ----------
@@ -606,7 +627,7 @@
     }).join('');
     var datesCard = card(esc(t('dates.title')), esc(t('term.YEAR')), '<div class="lines">' + dates + '</div>');
 
-    return '<div class="grid"><div class="c7">' + rateCard + '</div><div class="c5">' + splitCard + '</div>' +
+    return cover('vault') + '<div class="grid"><div class="c7">' + rateCard + '</div><div class="c5">' + splitCard + '</div>' +
       '<div class="c6">' + vaultCard + '</div><div class="c6">' + paygCard + '</div>' +
       '<div class="c6">' + gstCard + '</div><div class="c6">' + superCard + '</div>' +
       '<div class="c12">' + datesCard + '</div></div>';
@@ -661,7 +682,7 @@
       fieldHTML({ key: 'buffer_months', label: t('flowc.buffer'), type: 'number', value: state.settings.bufferMonths, step: 1, min: 1, max: 24 }) +
       '</div><p class="small muted" style="margin:0" id="flow_note">' + esc(flowNote(r)) + '</p>');
 
-    return '<div class="grid"><div class="c12">' + overview + '</div><div class="c6">' + essentials + '</div><div class="c6">' + rituals + '</div><div class="c7">' + goalsCard + '</div><div class="c5">' + flow + '</div></div>';
+    return cover('plan') + '<div class="grid"><div class="c12">' + overview + '</div><div class="c6">' + essentials + '</div><div class="c6">' + rituals + '</div><div class="c7">' + goalsCard + '</div><div class="c5">' + flow + '</div></div>';
   }
   function flowNote(r) {
     var tot = (Number(r.future) || 0) + (Number(r.goals) || 0) + (Number(r.joy) || 0);
@@ -692,14 +713,14 @@
       [['en', 'English'], ['de', 'Deutsch']].map(function (l) { return '<button data-act="set-lang" data-v="' + l[0] + '" lang="' + l[0] + '" aria-pressed="' + (lang === l[0]) + '">' + l[1] + '</button>'; }).join('') + '</div>';
   }
   function renderWelcome() {
-    return '<section class="welcome" aria-labelledby="welcome-h">' +
-      '<div class="welcome-cover"><img src="assets/cover.jpg" alt=""><div><p class="welcome-eb">' + esc(t('ob.eyebrow')) + '</p><h2 id="welcome-h">' + esc(t('ob.title')) + '</h2><p class="welcome-sub">' + esc(t('ob.sub')) + '</p></div></div>' +
+    return '<section class="welcome" aria-labelledby="welcome-h"><img class="welcome-bg" src="assets/ed-welcome.jpg" alt=""><span class="caption" aria-hidden="true">Hudson Valley · 6:20 PM</span><div class="welcome-card">' +
+      '<div class="welcome-cover"><p class="welcome-eb">' + esc(t('ob.eyebrow')) + ' · ' + esc(issueText()) + '</p><p class="welcome-mark">' + wordmarkHtml() + '</p><h2 id="welcome-h">' + esc(t('ob.title')) + '</h2><p class="welcome-sub">' + esc(t('ob.sub')) + '</p></div>' +
       '<div class="welcome-part"><h3 id="lang-l">' + esc(t('place.language')) + '</h3>' + langPicker() + '</div>' +
       '<div class="welcome-part"><h3>' + esc(t('ob.country')) + '</h3><p class="small muted">' + esc(t('ob.countryHint')) + '</p>' + countryPicker() + '</div>' +
       '<div class="welcome-part welcome-cur"><h3>' + esc(t('cur.label')) + '</h3>' + currencyPicker() + '</div>' +
       '<div class="welcome-acts"><button class="btn" data-act="ob-start">' + esc(t('ob.start')) + '</button>' +
       '<button class="btn ghost" data-act="ob-sample">' + esc(t('ob.sample')) + '</button>' +
-      '<button class="btn ghost" data-act="import">' + esc(t('btn.restore')) + '</button></div></section>';
+      '<button class="btn ghost" data-act="import">' + esc(t('btn.restore')) + '</button></div></div></section>';
   }
   function renderSetup() {
     var st = state.settings, b = state.balances;
@@ -743,7 +764,7 @@
     var about = card(esc(t('about.title')), esc(t('about.label')),
       '<ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px">' +
       ['about.rates', 'about.reserve', 'about.steady', 'about.late', 'about.limits'].map(function (k) { return '<li>' + esc(t(k)) + '</li>'; }).join('') + '</ul>');
-    return '<div class="grid"><div class="c12">' + naming + '</div><div class="c12">' + place + '</div><div class="c6">' + tax + '</div><div class="c6">' + balances + '</div><div class="c6">' + data + '</div><div class="c6">' + about + '</div></div>';
+    return cover('setup') + '<div class="grid"><div class="c12">' + naming + '</div><div class="c12">' + place + '</div><div class="c6">' + tax + '</div><div class="c6">' + balances + '</div><div class="c6">' + data + '</div><div class="c6">' + about + '</div></div>';
   }
 
   // ---------- render ----------
@@ -768,7 +789,9 @@
       console.error(e);
       html = '<div class="empty"><b>' + esc(t('err.render')) + '</b><span>' + esc(e.message) + '</span><button class="btn" data-act="export">' + esc(t('btn.backup')) + '</button></div>';
     }
-    document.getElementById('view').innerHTML = html;
+    var viewEl = document.getElementById('view'), bannerEl = document.getElementById('banner');
+    viewEl.before(bannerEl); // the banner sits under the section cover; park it outside before the view is replaced
+    viewEl.innerHTML = html;
     settleNext = false;
     if (focusId) { var f = document.getElementById(focusId); if (f) f.focus({ preventScroll: true }); }
     else if (focusAct) { var fa = document.querySelector('[data-act="' + focusAct[0] + '"]' + (focusAct[1] ? '[data-v="' + focusAct[1] + '"]' : '')); if (fa) fa.focus({ preventScroll: true }); }
@@ -776,6 +799,7 @@
       && !noteHidden() ? '<aside class="note" aria-labelledby="note-h"><div class="note-in"><h2 id="note-h">' + esc(t('note.title')) + '</h2>' +
         '<p>' + esc(t('note.body')) + '</p>' +
         '<div class="acts"><button class="btn sm" data-act="start-fresh">' + esc(t('btn.startOwn')) + '</button><button type="button" class="hide" data-act="hide-note">' + ICON_X + esc(t('btn.hide')) + '</button></div></div></aside>' : '');
+    var cvEl = viewEl.querySelector(':scope > .cover, :scope > .cover-plain'); if (cvEl) cvEl.after(bannerEl);
     var sn = document.querySelector('[data-act="show-note"]'); if (sn) sn.hidden = !(state.sample && noteHidden());
     // Static chrome: tabs, tagline, footer and the masthead language switch.
     document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.dataset.i18n); });
@@ -785,7 +809,7 @@
       b.setAttribute('aria-selected', String(on));
       if (on && b.parentNode.scrollWidth > b.parentNode.clientWidth) b.parentNode.scrollLeft = b.offsetLeft - (b.parentNode.clientWidth - b.offsetWidth) / 2;
     });
-    document.getElementById('mast-date').innerHTML = esc(dfmt(today, { weekday: 'long', day: 'numeric', month: 'short' })) + '<span class="yr"> · ' + esc(t('term.YEAR')) + '</span>';
+    document.getElementById('mast-date').textContent = t('cover.issue') + ' · ' + issueText();
     document.getElementById('footer-rates').textContent = t('foot.rates', { YEAR: baseYear() });
     showName(state.settings.planName);
     setStatus();
@@ -794,10 +818,10 @@
   // The name at the top: the one set in Settings, or the generic one. Long names step down a size.
   function showName(name) {
     name = String(name || '').trim() || GENERIC_NAME;
-    var plate = document.querySelector('.nameplate');
-    plate.innerHTML = name === GENERIC_NAME ? 'Irregular Income <em>Budget</em>' : esc(name); // the generic name sets "Budget" in italic
-    plate.classList.toggle('long', name.length > 24);
-    document.querySelector('.rail-mark').textContent = name;
+    document.querySelectorAll('.wordmark').forEach(function (plate) { // the generic name sets "Budget" in italic
+      plate.innerHTML = name === GENERIC_NAME ? 'Irregular Income <em>Budget</em>' : esc(name);
+      plate.classList.toggle('long', name.length > 24);
+    });
     document.title = name;
     maybeTour();
   }
@@ -825,8 +849,8 @@
   }
   function placeTour(scroll) {
     var root = document.getElementById('tour-root'); if (tourStep === null || !root.firstChild) return;
-    var el = tourTarget(tourSteps()[tourStep]), rail = document.getElementById('rail');
-    if (scroll && el !== document.querySelector('nav.tabs')) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - rail.offsetHeight - 16, behavior: 'instant' });
+    var el = tourTarget(tourSteps()[tourStep]);
+    if (scroll && el !== document.querySelector('nav.tabs')) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 24, behavior: 'instant' });
     else if (scroll) window.scrollTo({ top: 0, behavior: 'instant' });
     var r = el.getBoundingClientRect(), vh = window.innerHeight, vw = window.innerWidth, pad = 6;
     var top = Math.max(0, r.top - pad), bottom = Math.min(vh, r.bottom + pad);
@@ -1396,10 +1420,5 @@
   window.addEventListener('hashchange', function () { var x = (location.hash || '').replace('#', ''); if (TABS.indexOf(x) >= 0 && x !== view) go(x); });
   tabsEl.addEventListener('scroll', tabEdges, { passive: true });
   window.addEventListener('resize', tabEdges);
-  // Once the nameplate scrolls away, the rail darkens its rule and carries a small wordmark.
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function (en) { document.getElementById('rail').classList.toggle('stuck', !en[0].isIntersecting); })
-      .observe(document.querySelector('.mast'));
-  }
   initCloud();
 })();
