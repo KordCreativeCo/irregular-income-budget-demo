@@ -366,6 +366,7 @@
     var doneCount = steps.filter(function (x) { return x.done; }).length, current = null;
     if (doneCount === steps.length) return '';
     return '<section class="card steps" aria-labelledby="steps-h"><div class="card-h"><h2 id="steps-h">' + esc(t('next.title')) + '</h2><span class="label">' + esc(t('next.count', { done: doneCount, n: steps.length })) + '</span></div>' +
+      '<div class="steps-bar" aria-hidden="true">' + steps.map(function (x) { return '<i' + (x.done ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
       '<p class="small muted steps-intro">' + esc(t('next.intro')) + '</p><ol>' + steps.map(function (x) {
         var isNext = !x.done && !current; if (isNext) current = x;
         return '<li class="' + (x.done ? 'done' : isNext ? 'next' : '') + '"><div><b>' + esc(t('next.' + x.key)) + '</b>' + (x.done ? '<span class="label">' + esc(t('next.done')) + '</span>' : '<p class="small muted">' + esc(t('next.' + x.key + 'Why')) + '</p>') + '</div>' +
@@ -692,10 +693,10 @@
   }
   function renderWelcome() {
     return '<section class="welcome" aria-labelledby="welcome-h">' +
-      '<h2 id="welcome-h">' + esc(t('ob.title')) + '</h2><p class="welcome-sub">' + esc(t('ob.sub')) + '</p>' +
+      '<div class="welcome-cover"><img src="assets/cover.jpg" alt=""><div><p class="welcome-eb">' + esc(t('ob.eyebrow')) + '</p><h2 id="welcome-h">' + esc(t('ob.title')) + '</h2><p class="welcome-sub">' + esc(t('ob.sub')) + '</p></div></div>' +
       '<div class="welcome-part"><h3 id="lang-l">' + esc(t('place.language')) + '</h3>' + langPicker() + '</div>' +
       '<div class="welcome-part"><h3>' + esc(t('ob.country')) + '</h3><p class="small muted">' + esc(t('ob.countryHint')) + '</p>' + countryPicker() + '</div>' +
-      '<div class="welcome-part">' + currencyPicker() + '</div>' +
+      '<div class="welcome-part welcome-cur"><h3>' + esc(t('cur.label')) + '</h3>' + currencyPicker() + '</div>' +
       '<div class="welcome-acts"><button class="btn" data-act="ob-start">' + esc(t('ob.start')) + '</button>' +
       '<button class="btn ghost" data-act="ob-sample">' + esc(t('ob.sample')) + '</button>' +
       '<button class="btn ghost" data-act="import">' + esc(t('btn.restore')) + '</button></div></section>';
@@ -845,6 +846,7 @@
     document.getElementById('tour-root').innerHTML = '<div class="tour"><div class="tour-hole"></div>' +
       '<div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-h" aria-describedby="tour-b" tabindex="-1">' +
       '<span class="label">' + esc(t('tour.count', { i: i + 1, n: steps.length })) + '</span>' +
+      '<span class="tour-prog" aria-hidden="true">' + steps.map(function (s, k) { return '<i' + (k <= i ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' +
       '<h2 id="tour-h">' + esc(t('tour.' + step.key)) + '</h2><p id="tour-b">' + esc(t('tour.' + step.key + 'Body')) + '</p>' +
       '<div class="tour-acts">' + (last ? '<span></span>' : '<button type="button" class="hide" data-act="tour-end">' + esc(t('tour.skip')) + '</button>') + '<div>' +
       (i > 0 ? '<button type="button" class="btn ghost sm" data-act="tour-prev">' + esc(t('tour.back')) + '</button>' : '') +
