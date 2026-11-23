@@ -335,10 +335,10 @@
 
   // Editorial covers: a full-bleed photograph per section, with the wordmark, issue date, a numbered kicker and a headline.
   var COVERS = {
-    today: ['01', 'ed-today.jpg', 'Upper East Side · 7:10 AM', '50% 52%'],
-    income: ['02', 'ed-income.jpg', 'Midtown · 5:45 PM', '60% 40%'],
-    vault: ['03', 'ed-vault.jpg', 'The envelope edit · 9:00 AM', '40% 50%'],
-    plan: ['04', 'ed-plan.jpg', 'Madison Avenue · 11:20 AM', '70% 30%'],
+    today: ['01', 'ed-today.jpg', 'Upper East Side · 7:10 AM', '58% 50%'],
+    income: ['02', 'ed-income.jpg', 'West Village · 4:50 PM', '50% 38%'],
+    vault: ['03', 'ed-vault.jpg', 'The envelope edit · 9:00 AM', '50% 38%'],
+    plan: ['04', 'ed-plan.jpg', 'Upper West Side · 11:20 AM', '50% 32%'],
     setup: ['05', null, '']
   };
   function emph(str) { return esc(str).replace(/\*([^*]+)\*/g, '<em>$1</em>'); }

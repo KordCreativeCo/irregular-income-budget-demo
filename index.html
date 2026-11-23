@@ -701,6 +701,10 @@ footer{border-top-color:var(--ink);margin-top:72px}
 .tube{width:min(100%,34px);margin-inline:auto;background:color-mix(in srgb,var(--surface-2) 70%,transparent)}
 .tube i{background:color-mix(in srgb,var(--ink) 90%,transparent)}
 .brk b{color:var(--gold-ink)}
+
+/* real film photography: a lighter veil so the grain and daylight come through */
+.cover::before{background:linear-gradient(180deg,rgba(20,15,11,.5) 0%,rgba(20,15,11,.08) 20%,rgba(20,15,11,0) 38%,rgba(20,15,11,.38) 66%,rgba(18,13,9,.8) 100%)}
+.cover > img{filter:saturate(1.04) contrast(1.02) brightness(1.06)}
 </style>
 
 <div class="shell">
