@@ -485,7 +485,7 @@ footer{margin-top:44px;border-top:1px solid var(--ink);padding-top:18px;display:
 /* ===================== Editorial Edition =====================
    The Kord house style shared with The Property Edit: a glossy magazine. Oat paper, espresso ink and
    champagne gold; a contents sidebar with numbered sections; a full-bleed colour photograph on every
-   section cover with a kicker, headline and caption; roman-numbered section heads on hairline rules. */
+   section cover with a kicker, headline and caption; numbered section heads on hairline rules. */
 :root{
   --bg:#F5F2ED; --surface:#FDFCFA; --surface-2:#ECE7DF; --ink:#161412; --muted:#6e675e; --line:#DFD8CD;
   --rule:rgba(22,20,18,.35); --hero:#161412; --hero-ink:#F7F3EC;
@@ -585,10 +585,10 @@ nav.tabs button[aria-selected="true"]::after{transform:none}
   .cover-plain{padding-top:18px}
 }
 
-/* section heads: roman numerals in gold over an ink hairline */
+/* section heads: gold numbers over an ink hairline */
 #view{counter-reset:sec}
 .card{border-radius:3px;border-top-color:var(--ink);box-shadow:0 1px 0 rgba(22,20,18,.02)}
-.card-h h2::before{counter-increment:sec;content:counter(sec,lower-roman) ".";font-style:italic;color:var(--gold);margin-right:.4em;font-size:.9em}
+.card-h h2::before{counter-increment:sec;content:counter(sec,decimal-leading-zero);font-style:italic;color:var(--gold);margin-right:.5em;font-size:.9em;font-variant-numeric:lining-nums}
 .steps-bar i.on,.tour-prog i.on{background:var(--gold)}
 .statement .caption{color:var(--hero-accent);opacity:1;position:static;writing-mode:horizontal-tb;transform:none;font:italic 400 1.35rem/1.2 var(--script);letter-spacing:0;text-transform:none;text-shadow:none}
 .statement::before{border-color:color-mix(in srgb,var(--hero-accent) 45%,transparent)}
