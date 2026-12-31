@@ -44,7 +44,7 @@ var SwellExport = (function () {
       return [r.key, r.paid + r.confirmed, r.likely, r.draw, r.reservoirEnd, r.bookingGap, t('mood.' + r.mood)];
     }));
 
-    var dates = [H(['date', 'what'])].concat(E.keyDatesFor(state, today).map(function (d) { return [D(d.date), t('date.' + d.key)]; }));
+    var dates = [H(['date', 'what'])].concat(E.keyDatesFor(state, today).map(function (d) { return [D(d.date), o.dateLabel ? o.dateLabel(d) : t('date.' + d.key)]; }));
 
     return [
       { name: t('xp.s.summary'), rows: summary }, { name: t('xp.s.streams'), rows: streams }, { name: t('xp.s.invoices'), rows: invoices },
@@ -155,6 +155,25 @@ var SwellExport = (function () {
     return zip(files);
   }
 
-  return { buildSheets: buildSheets, toCSV: toCSV, toXLSX: toXLSX, sheetNames: sheetNames };
+  // ---------- calendar: all-day events with a reminder a week before ----------
+  function toICS(list, o) {
+    var tx = function (v) { return String(v).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1'); };
+    var day = function (iso) { return iso.replace(/-/g, ''); };
+    var next = function (iso) { return new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10) + 1)).toISOString().slice(0, 10); };
+    var fold = function (line) { // calendar lines may not pass 75 bytes
+      var out = '', n = 0;
+      Array.from(line).forEach(function (ch) { var b = utf8(ch).length; if (n + b > 73) { out += '\r\n '; n = 1; } out += ch; n += b; });
+      return out;
+    };
+    var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kord Creative Co//Irregular Income Budget//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + tx(o.name)];
+    list.forEach(function (d) {
+      L.push('BEGIN:VEVENT', 'UID:' + day(d.date) + '-' + d.key + '@irregular-income-budget', 'DTSTAMP:' + day(o.stamp) + 'T000000Z', 'DTSTART;VALUE=DATE:' + day(d.date), 'DTEND;VALUE=DATE:' + day(next(d.date)),
+        'SUMMARY:' + tx(d.title), 'DESCRIPTION:' + tx(o.note), 'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + tx(d.title), 'TRIGGER:-P7D', 'END:VALARM', 'END:VEVENT');
+    });
+    L.push('END:VCALENDAR');
+    return L.map(fold).join('\r\n') + '\r\n';
+  }
+
+  return { toICS: toICS, buildSheets: buildSheets, toCSV: toCSV, toXLSX: toXLSX, sheetNames: sheetNames };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = SwellExport;

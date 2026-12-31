@@ -156,19 +156,29 @@ var SwellEngine = (function () {
       n = +today.slice(0, 4) - +y.end.slice(0, 4);
       if (shiftYear(y.end, n) < today) n++;
     }
-    return { start: shiftYear(y.start, n), end: shiftYear(y.end, n), offset: n, stale: n > 0 };
+    return { start: shiftYear(y.start, n), end: shiftYear(y.end, n), offset: n, ratesOffset: Math.min(n, Countries.known(prof(state).code)), stale: n > Countries.known(prof(state).code) };
   }
-  // The country's calendar for that year; rolled-forward dates that land on a weekend move to Monday.
+  // The country's calendar. After the built-in year, last cycle's dates that are still to come (the US January
+  // payment, last year's return) stay on it beside this year's. Each date carries the year shift its label needs.
   function keyDatesFor(state, today) {
-    var n = yearFor(state, today).offset;
-    return prof(state).keyDates.map(function (d) {
-      var date = shiftYear(d.date, n);
-      if (n > 0) {
-        var day = parseISO(date), wd = day.getUTCDay();
-        if (wd === 6 || wd === 0) date = toISO(new Date(day.getTime() + (wd === 6 ? 2 : 1) * 86400000));
-      }
-      return { date: date, key: d.key, kind: d.kind, instalment: d.instalment };
-    });
+    var y = yearFor(state, today), n = y.offset, out = [], seen = {};
+    for (var k = Math.max(0, n - 1); k <= n; k++) {
+      prof(state).keyDates.forEach(function (d) {
+        var date = k ? shiftYear(d.nominal || d.date, k) : d.date;
+        if (k) {
+          if (k === 1 && d.next) date = d.next;
+          var day = parseISO(date) || parseISO(date.slice(0, 8) + '28'), wd = day.getUTCDay();
+          date = toISO(wd === 6 || wd === 0 ? new Date(day.getTime() + (wd === 6 ? 2 : 1) * 86400000) : day);
+        }
+        if (n > 0 && date < y.start) return;
+        var id = date + d.key.replace(/(25|26|_prev)$/, '');
+        if (seen[id]) return; seen[id] = 1;
+        out.push({ date: date, key: d.key, kind: d.kind, instalment: d.instalment, offset: k, last: k < n });
+      });
+    }
+    // "2026 return due" is already said by "2026 return due, and first 2027 estimated payment" on the same day.
+    out = out.filter(function (d) { return d.key !== 'us_return' || !out.some(function (x) { return x.key === 'us_apr' && x.date === d.date; }); });
+    return out.sort(function (p, q) { return p.date < q.date ? -1 : p.date > q.date ? 1 : 0; });
   }
   function salesRate(state) { var P = prof(state); return P.salesTaxRate ? P.salesTaxRate(state.settings || {}) : P.salesTax.rate; }
 
@@ -254,7 +264,7 @@ var SwellEngine = (function () {
       if (e.stage === 'paid' && inFY(e.paid, state, today)) {
         paidYTD += ex;
         if (monthKey(e.paid) === nowKey) paidNow += ex;
-      } else if (e.stage === 'invoiced' && inFY(e.due || today, state, today)) {
+      } else if (e.stage === 'invoiced' && inFY(e.due && e.due > today ? e.due : today, state, today)) {
         open += ex;
         var k = e.due && e.due > today ? monthKey(e.due) : nowKey;
         byMonth[k] = (byMonth[k] || 0) + ex;
@@ -277,7 +287,29 @@ var SwellEngine = (function () {
     };
   }
 
+  // Tax still owed on last tax year's side income. It stays in the vault's target until it's paid or marked settled,
+  // so a new year never makes last year's tax look like spare money.
+  function priorYear(state, today) {
+    var P = prof(state), y = yearFor(state, today), start = shiftYear(y.start, -1), end = shiftYear(y.end, -1), id = P.code + ':' + start;
+    var none = { owed: 0, id: id, offset: y.offset - 1, sideTax: 0, instalment: 0, start: start, end: end };
+    if (state.balances.settledYear === id) return none;
+    var gross = 0, sales = 0;
+    state.entries.forEach(function (e) {
+      if (e.stage !== 'paid' || !e.paid || e.paid < start || e.paid > end || !isVariableEntry(state, e)) return;
+      var g = gstOf(state, e.amount); sales += g; gross += num(e.amount) - g;
+    });
+    if (!(gross > 0)) return none;
+    var exp = state.settings.prevExpenses != null ? state.settings.prevExpenses : state.settings.businessExpenses;
+    Countries.use(end);
+    var tax = sideCost(state, salaryGross(state), Math.max(0, gross - num(exp)));
+    Countries.use(today);
+    none.sideTax = round2(tax); none.instalment = round2(tax / P.instalments.perYear);
+    none.owed = round2(Math.max(0, tax + sales - num(state.balances.prevTaxPaid)));
+    return none;
+  }
+
   function taxPlan(state, today) {
+    Countries.use(today);
     var P = prof(state), o = taxOpts(state);
     var sal = salaryGross(state), proj = projectedSideNet(state, today);
     var sideTax = round2(sideCost(state, sal, proj.net));
@@ -291,7 +323,8 @@ var SwellEngine = (function () {
       reserveTarget += sp.tax + sp.gst;
     });
     var paidToAto = num(state.balances.taxPaid);
-    var needInVault = Math.max(0, reserveTarget - paidToAto);
+    var prior = priorYear(state, today), thisYear = Math.max(0, reserveTarget - paidToAto);
+    var needInVault = thisYear + prior.owed;
     var shortfall = needInVault - num(state.balances.taxVault);
     var salDed = P.salary(sal, o);
     return {
@@ -305,9 +338,9 @@ var SwellEngine = (function () {
       salaryTax: round2(salDed.total),
       salarySocial: round2(salDed.social),
       totalTax: round2(P.combined(sal, proj.net, o)),
-      vaultTarget: round2(needInVault),
+      vaultTarget: round2(needInVault), owedThisYear: round2(thisYear), prior: prior,
       vaultShortfall: round2(shortfall),
-      paygLikely: !!P.instalments.likely(sideTax, proj.net, { salaryTotal: salDed.total, settings: o }),
+      paygLikely: !!P.instalments.likely(sideTax, proj.net, { salaryTotal: salDed.total, salaryTax: salDed.tax, settings: o }),
       instalmentsPerYear: P.instalments.perYear,
       quarterlyInstalment: round2(sideTax / P.instalments.perYear)
     };
@@ -353,11 +386,14 @@ var SwellEngine = (function () {
       var k = addMonths(nowKey, -i);
       months.push({ key: k, value: round2(map[k] || 0) });
     }
+    // Months before the very first payment are unknown, not zero, so the window starts there. Later gaps are real.
+    var firstPaid = Object.keys(map).sort()[0] || nowKey;
+    while (months.length > 1 && months[0].key < firstPaid) months.shift();
     var withData = months.filter(function (m) { return m.value > 0; }).length;
     var values = months.map(function (m) { return m.value; });
     var avg = values.reduce(function (a, b) { return a + b; }, 0) / values.length;
     var sorted = values.slice().sort(function (a, b) { return a - b; });
-    var lowHalf = sorted.slice(0, 3).reduce(function (a, b) { return a + b; }, 0) / 3;
+    var nLow = Math.ceil(sorted.length / 2), lowHalf = sorted.slice(0, nLow).reduce(function (a, b) { return a + b; }, 0) / nLow;
     var method = state.settings.smoothing || 'steady';
     var amount;
     if (withData < 3) {
@@ -443,6 +479,33 @@ var SwellEngine = (function () {
     return rows;
   }
 
+  // Side income received in each of the last twelve months, this one included.
+  function incomeHistory(state, today) {
+    var map = {}, rows = [], k = monthKey(today);
+    state.entries.forEach(function (e) {
+      if (e.stage === 'paid' && e.paid && e.paid <= today && isVariableEntry(state, e)) { var m = monthKey(e.paid); map[m] = (map[m] || 0) + num(e.amount) - gstOf(state, e.amount); }
+    });
+    for (var i = 11; i >= 0; i--) { var m = addMonths(k, -i); rows.push({ key: m, amount: round2(map[m] || 0) }); }
+    var first = 0; while (first < 11 && !rows[first].amount) first++; // months before the first payment aren't lean months, just not yet logged
+    var full = rows.slice(first, 11), total = rows.reduce(function (t, r) { return t + r.amount; }, 0);
+    var sum = full.reduce(function (t, r) { return t + r.amount; }, 0);
+    var best = null, low = null;
+    full.forEach(function (r) { if (!best || r.amount > best.amount) best = r; if (!low || r.amount < low.amount) low = r; });
+    return { rows: rows, total: round2(total), months: full.length, average: full.length ? round2(sum / full.length) : 0, best: best, low: low };
+  }
+
+  // "Can I afford it?": from this month's free money, then the surplus above the buffer, otherwise saved for.
+  function afford(c, amount, today) {
+    var left = Math.max(0, c.sts.left), extra = Math.max(0, c.res.surplus), a = Math.max(0, num(amount));
+    if (!a) return null;
+    if (a <= left) return { level: 'yes', left: round2(left - a), perWeek: round2(Math.min(left - a, (left - a) / Math.max(1, c.sts.daysLeft / 7))) };
+    if (a <= left + extra) return { level: 'surplus', fromMonth: round2(left), fromSurplus: round2(a - left), surplusLeft: round2(extra - (a - left)) };
+    var free = Math.max(0, c.sts.flexible - c.sts.needs.rituals);
+    if (free < 20) return { level: 'no', short: round2(a - left) };
+    var monthly = Math.max(10, Math.round(Math.min(free * 0.25, a) / 10) * 10), n = Math.ceil(a / monthly);
+    return { level: 'save', short: round2(a - left - extra), monthly: monthly, months: n, by: addMonths(monthKey(today), n) };
+  }
+
   function spentThisMonth(state, today) {
     var k = monthKey(today), t = { ritual: 0, everyday: 0 };
     (state.spends || []).forEach(function (s) {
@@ -474,6 +537,7 @@ var SwellEngine = (function () {
     return {
       salaryNet: sal, sideSmoothed: smooth.amount, smoothing: smooth, paySelf: paySelf,
       needs: needs, flexible: flexible, spent: spent, left: left,
+      lastDays: daysLeft < 7, monthEnd: monthKey(today) + '-' + String(dim).padStart(2, '0'),
       perWeek: round2(Math.max(0, left) / weeksLeft), perDay: round2(Math.max(0, left) / daysLeft),
       daysLeft: daysLeft, ritualBudget: round2(ritualBudget),
       ritualLeft: round2(Math.max(0, needs.rituals - spent.ritual))
@@ -514,7 +578,7 @@ var SwellEngine = (function () {
     var topPct = num(state.settings.superTopUpPct) / 100;
     var personal = plan.projected.gross * topPct; // the same share every payment sets aside
     var counted = R.used(plan.salaryGross);
-    var cap = R.capFor ? R.capFor(plan.salaryGross, plan.projected.net) : R.cap;
+    var cap = R.capFor ? R.capFor(plan.salaryGross, plan.projected.net, taxOpts(state)) : R.cap;
     var within = R.deductible ? Math.min(personal, Math.max(0, cap - counted)) : personal; // only this much earns relief
     return {
       employer: round2(employer), personalPlanned: round2(personal), cap: cap,
@@ -532,7 +596,7 @@ var SwellEngine = (function () {
     var end = toISO(new Date(parseISO(today).getTime() + horizonDays * 86400000));
     var items = [], lateness = clientLateness(state);
     keyDatesFor(state, today).forEach(function (d) {
-      if (d.date >= today && d.date <= end) items.push({ date: d.date, key: d.key, label: d.label || d.key, kind: d.kind, instalment: !!d.instalment });
+      if (d.date >= today && d.date <= end) items.push({ date: d.date, key: d.key, offset: d.offset, label: d.key, kind: d.kind, instalment: !!d.instalment });
     });
     state.entries.forEach(function (e) {
       if (e.stage !== 'invoiced') return;
@@ -642,6 +706,8 @@ var SwellEngine = (function () {
       churchTax: pick(String(s0.churchTax), ['none', '8', '9'], 'none'),
       hasChildren: !!s0.hasChildren,
       scotland: !!s0.scotland,
+      filing: pick(s0.filing, ['single', 'mfj', 'hoh'], 'single'),
+      spouseIncome: Math.max(0, num(s0.spouseIncome)),
       gstRegistered: !!s0.gstRegistered && !!CP.salesTax.threshold,
       lastDraw: /^\d{4}-\d{2}$/.test(str(s0.lastDraw)) ? str(s0.lastDraw) : '',
       privateHospital: s0.privateHospital !== false,
@@ -649,6 +715,8 @@ var SwellEngine = (function () {
       bufferMonths: clamp(Math.round(num(s0.bufferMonths)) || 3, 1, 24),
       smoothing: pick(s0.smoothing, ['steady', 'average', 'floor'], 'steady'),
       businessExpenses: Math.max(0, num(s0.businessExpenses)),
+      prevExpenses: s0.prevExpenses == null ? null : Math.max(0, num(s0.prevExpenses)),
+      lastBackup: parseISO(s0.lastBackup) ? s0.lastBackup : '',
       flowRules: {
         future: clamp(num(fr.future != null ? fr.future : 50), 0, 100),
         goals: clamp(num(fr.goals != null ? fr.goals : 30), 0, 100),
@@ -656,7 +724,7 @@ var SwellEngine = (function () {
       }
     };
     var b0 = isObj(st.balances) ? st.balances : {};
-    st.balances = { reservoir: num(b0.reservoir), taxVault: Math.max(0, num(b0.taxVault)), taxPaid: Math.max(0, num(b0.taxPaid)), retHeld: Math.max(0, num(b0.retHeld)), taxPaidYear: str(b0.taxPaidYear) };
+    st.balances = { reservoir: num(b0.reservoir), taxVault: Math.max(0, num(b0.taxVault)), taxPaid: Math.max(0, num(b0.taxPaid)), retHeld: Math.max(0, num(b0.retHeld)), taxPaidYear: str(b0.taxPaidYear), prevTaxPaid: Math.max(0, num(b0.prevTaxPaid)), settledYear: str(b0.settledYear) };
     st.sample = !!st.sample;
     st.edited = !!st.edited;
     st.savedAt = typeof st.savedAt === 'string' ? st.savedAt : '';
@@ -674,6 +742,7 @@ var SwellEngine = (function () {
       sup: superPlan(state, today, plan),
       fc: forecast(state, today, 6, plan.reserveRate, sts.sideSmoothed),
       up: upcoming(state, today, 60),
+      hist: incomeHistory(state, today),
       lateness: clientLateness(state),
       fyTotals: streamTotalsFY(state, today),
       country: prof(state)
@@ -692,7 +761,7 @@ var SwellEngine = (function () {
     upcoming: upcoming, streamTotalsFY: streamTotalsFY, validateState: validateState, normalise: normalise,
     computeAll: computeAll, salaryGross: salaryGross, streamById: streamById,
     Countries: Countries, profile: prof, salaryNet: salaryNet, salaryDeductions: salaryDeductions, sideCost: sideCost,
-    marginalAt: marginalAt, salesRate: salesRate, inFY: inFY, yearFor: yearFor, keyDatesFor: keyDatesFor
+    marginalAt: marginalAt, salesRate: salesRate, inFY: inFY, priorYear: priorYear, incomeHistory: incomeHistory, afford: afford, yearFor: yearFor, keyDatesFor: keyDatesFor
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = SwellEngine;

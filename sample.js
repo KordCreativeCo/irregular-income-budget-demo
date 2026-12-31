@@ -19,13 +19,13 @@ var SwellSample = function (country, lang, today) {
     rent: 'Miete, ' + place.hood, energy: 'Strom & Internet', phone: 'Handy', health: 'Private Krankenversicherung', adobe: 'Adobe Creative Cloud',
     pilates: 'Reformer Pilates', hair: 'Friseur & Brauen', fragrance: 'Parfum-Nachfüllungen', streaming: 'Streaming & Apps',
     trip: 'Amalfi', deposit: 'Eigenkapital Wohnung', g1: 'Lebensmittel & ' + place.grocer, g2: 'Lebensmittel, Woche 2 & 3', gift: 'Geburtstagsgeschenk', coffee: 'Lebensmittel & Kaffee', flowers: 'Blumen vom Markt', pharmacy: 'Apotheke',
-    workshop: 'Sommer-Designworkshop', retainer: 'Wren & Co Agency, Q1-Retainer', rebrand: place.surf + ' Rebrand', collective: 'Design Collective ' + place.city
+    workshop: 'Designworkshop', retainer: 'Wren & Co Agency, Retainer', rebrand: place.surf + ' Rebrand', collective: 'Design Collective ' + place.city
   } : {
     job: 'Head of Marketing, 3 days', studio: 'Studio: brand identity', contract: 'Art direction contracts', teach: 'Workshops & talks',
     rent: 'Rent, ' + place.hood, energy: 'Energy & internet', phone: 'Phone', health: 'Private health (hospital)', adobe: 'Adobe Creative Cloud',
     pilates: 'Reformer pilates', hair: 'Hair & brows', fragrance: 'Fragrance refills', streaming: 'Streaming & apps',
     trip: 'Amalfi', deposit: 'Apartment deposit', g1: 'Groceries & ' + place.grocer, g2: 'Groceries, week 2 & 3', gift: 'Birthday gift', coffee: 'Groceries & coffee', flowers: 'Flowers from the market', pharmacy: 'Pharmacy',
-    workshop: 'Summer design workshop', retainer: 'Wren & Co Agency, Q1 retainer', rebrand: place.surf + ' rebrand', collective: 'Design Collective ' + place.city
+    workshop: 'Design workshop', retainer: 'Wren & Co Agency, retainer', rebrand: place.surf + ' rebrand', collective: 'Design Collective ' + place.city
   };
   var bills = [
     { id: 'b1', name: L.rent, amount: r(850), freq: 'weekly', category: 'essential' },
@@ -89,7 +89,11 @@ var SwellSample = function (country, lang, today) {
       lastDraw: '2026-10'
     }
   };
-  return today ? moveToToday(plan, today) : plan;
+  if (today) plan = moveToToday(plan, today);
+  // Last tax year is behind this persona, except early in a new year, when its bill is genuinely still waiting.
+  var now = today || '2026-10-26', yr = +now.slice(0, 4), cut = { AU: '-07-01', GB: '-04-06' }[country] || '-01-01';
+  if (cut !== '-01-01' || +now.slice(5, 7) > 4) plan.balances.settledYear = country + ':' + ((now.slice(4) >= cut ? yr : yr - 1) - 1) + cut;
+  return plan;
 };
 // Keep the example current: slide its dates so "this month" is always the month you open it.
 function moveToToday(plan, today) {
@@ -106,8 +110,12 @@ function moveToToday(plan, today) {
     if (e.issued && e.issued > today) e.issued = today;
   });
   var dayNow = +today.slice(8, 10);
-  plan.spends = plan.spends.map(function (p) { p.date = today.slice(0, 8) + String(Math.max(1, Math.round(+p.date.slice(8, 10) / 31 * dayNow))).padStart(2, '0'); return p; })
-    .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+  // This month shows what would have been bought by now; last month shows in full.
+  var pm = today.slice(5, 7) === '01' ? (+today.slice(0, 4) - 1) + '-12-' : today.slice(0, 5) + String(+today.slice(5, 7) - 1).padStart(2, '0') + '-';
+  var past = plan.spends.map(function (p, i) { var q = Object.assign({}, p); q.id = 'q' + i; q.date = pm + p.date.slice(8, 10); q.amount = Math.round(p.amount * (0.86 + (i * 7 % 5) * 0.07)); return q; });
+  var now = plan.spends.filter(function (p) { return +p.date.slice(8, 10) <= Math.max(3, dayNow); })
+    .map(function (p) { p.date = today.slice(0, 8) + String(Math.min(dayNow, +p.date.slice(8, 10))).padStart(2, '0'); return p; });
+  plan.spends = past.concat(now).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
   plan.settings.lastDraw = today.slice(0, 7);
   return plan;
 }
