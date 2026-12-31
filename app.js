@@ -210,7 +210,7 @@
   }
   // The button that does the same job after a render has replaced it.
   function sameButton(k) {
-    return [].slice.call(document.querySelectorAll('#view [data-act="' + k[0] + '"], #banner [data-act="' + k[0] + '"], .mast [data-act="' + k[0] + '"]')).find(function (b) { return (b.dataset.v || '') === (k[1] || '') && (b.dataset.id || '') === (k[2] || ''); });
+    return [].slice.call(document.querySelectorAll('#view [data-act="' + k[0] + '"], #banner [data-act="' + k[0] + '"], .mast [data-act="' + k[0] + '"], #logbar [data-act="' + k[0] + '"]')).find(function (b) { return (b.dataset.v || '') === (k[1] || '') && (b.dataset.id || '') === (k[2] || ''); });
   }
   function openModal(html, handlers) {
     var root = document.getElementById('modal-root');
@@ -399,7 +399,7 @@
   function coverToday(inner) {
     return '<header class="cover cover-today">' + photo('shot framed a', 'al-walk.jpg', '50% 22%') +
       '<div class="cover-mid">' + inner + photo('shot framed m', 'ed-today.jpg', '30% 62%') + '</div>' +
-      '<div class="shot-wrap">' + photo('shot bleed b', 'al-cafe.jpg', '50% 30%') + (state.streams.length ? '<button type="button" class="btn paper" data-act="focus-spend">' + esc(t('cover.today.btn')) + '</button>' : '') + '</div></header>';
+      '<div class="shot-wrap">' + photo('shot bleed b', 'al-cafe.jpg', '50% 30%') + '</div></header>';
   }
   function cover(tab, fig) {
     var cv = COVERS[tab], head = emph(t('cover.' + tab + '.h')), lede = esc(t('cover.' + tab + '.lede'));
@@ -536,16 +536,26 @@
       }).join('') + '</div>' : '<p class="muted small">' + esc(now ? t('spend.none') : t('spend.noneMonth')) + '</p>');
     return card(esc(t('spend.heading')), nav, html, 'spending');
   }
+  // The bar fixed to the bottom of every page: this week's figure, and one tap to log what was bought.
+  function logBar(c) {
+    var el = document.getElementById('logbar'), s = c && state.streams.length ? c.sts : null;
+    el.innerHTML = (s ? '<p><b class="num">' + fmt(Math.max(0, s.perWeek)) + '</b> <span>' + esc(s.left < 0 ? t('sts.hold') : s.lastDays ? t('sts.safeUntil', { date: dShort(s.monthEnd) }) : t('sts.safe')) + '</span></p>' : '<p></p>') +
+      '<button type="button" class="btn" data-act="log-spend">' + esc(t('cover.today.btn')) + '</button>';
+  }
   function spendForm(p) {
-    openForm({ title: p.label || t('spend.spending'), fields: [
+    var isNew = !p; p = p || { date: today, kind: 'everyday', label: '' };
+    openForm({ title: isNew ? t('cover.today.btn') : p.label || t('spend.spending'), submit: isNew ? t('btn.log') : t('btn.save'), fields: [
       { key: 'amount', label: t('entry.amount'), type: 'money', value: p.amount, required: true }, { key: 'date', label: t('spend.date'), type: 'date', value: p.date, required: true },
       { key: 'label', label: t('spend.whatAria'), type: 'text', value: p.label, full: true, maxlength: 80 },
       { key: 'kind', label: t('spend.kind'), type: 'select', value: p.kind, full: true, options: [['everyday', t('cat.everyday')], ['ritual', t('cat.ritual')]] }],
       onSave: function (v) {
         if (v.date > today) return t('err.future');
-        p.amount = E.round2(v.amount); p.date = v.date; p.label = v.label; p.kind = v.kind; commit(t('toast.saved'));
+        if (!(v.amount > 0)) return t('err.spend', { amt: fmt(0) });
+        p.amount = E.round2(v.amount); p.date = v.date; p.label = v.label; p.kind = v.kind;
+        if (isNew) { p.id = uid('p'); state.spends.push(p); }
+        commit(isNew ? t('toast.logged', { what: fmtC(p.amount) }) : t('toast.saved'));
       },
-      onDelete: function () { state.spends = state.spends.filter(function (x) { return x.id !== p.id; }); commit(t('toast.removed')); } });
+      onDelete: isNew ? null : function () { state.spends = state.spends.filter(function (x) { return x.id !== p.id; }); commit(t('toast.removed')); } });
   }
 
   // ---------- Can I afford it? ----------
@@ -919,7 +929,7 @@
       html = '<div class="empty"><b>' + esc(t('err.render')) + '</b><span>' + esc(e.message) + '</span><button class="btn" data-act="export">' + esc(t('btn.backup')) + '</button></div>';
     }
     var viewEl = document.getElementById('view');
-    viewEl.innerHTML = html;
+    viewEl.innerHTML = html; logBar(c);
     settleNext = false;
     if (focusId) { var f = document.getElementById(focusId); if (f) f.focus({ preventScroll: true }); }
     else if (focusAct) { var fa = sameButton(focusAct); if (fa) fa.focus({ preventScroll: true }); }
@@ -1359,7 +1369,7 @@
     'hide-steps': function () { state.settings.stepsHidden = true; commit('', true); },
     'show-steps': function () { state.settings.stepsHidden = false; go('today'); commit(t('toast.stepsBack'), true, true); },
     'tour-start': function () { startTour(); },
-    'focus-spend': function () { if (spendMonth) { spendMonth = null; render(); } var f = document.getElementById('sp_amt'); if (f) { f.closest('.card').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); f.focus({ preventScroll: true }); } },
+    'log-spend': function () { spendForm(null); },
     'tour-next': function () { if (tourStep >= tourSteps().length - 1) endTour(); else showTour(tourStep + 1); },
     'tour-prev': function () { if (tourStep > 0) showTour(tourStep - 1); },
     'tour-end': function () { endTour(); },
