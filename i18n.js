@@ -58,6 +58,8 @@ var SwellI18n = (function () {
 
     'note.title': 'Example planner', 'note.body': 'These figures are made up to show how this planner works: a part-time marketing director with three side streams.',
     'hello.morning': 'Good morning', 'hello.afternoon': 'Good afternoon', 'hello.evening': 'Good evening', 'hello.accent': 'Steady money, whatever the month brings.',
+    'cover.today.btn': 'Log spending', 'tile.title': 'At a glance', 'tile.income': '{amt} on its way', 'tile.plan': '{amt} this month', 'tile.goals': '{amt} saved', 'sts.card': 'How it adds up',
+    'fig.income': 'steady side pay, every month', 'fig.vault': 'in the vault today', 'fig.plan': 'to live on this month',
     'cover.no': 'No.', 'cover.issue': 'Issue', 'cover.today': 'The daily brief',
     'cover.income.h': 'Every stream, *in one place*', 'cover.income.lede': 'Salary and side income, smoothed into one steady figure you can live on.',
     'cover.vault.h': 'Set aside, *never surprised*', 'cover.vault.lede': 'The tax on every payment, put away before it can be spent.',

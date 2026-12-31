@@ -149,6 +149,8 @@
     'hello.afternoon': 'Guten Tag',
     'hello.evening': 'Guten Abend',
     'hello.accent': 'Stetiges Geld, was der Monat auch bringt.',
+    'cover.today.btn': 'Ausgabe eintragen', 'tile.title': 'Auf einen Blick', 'tile.income': '{amt} unterwegs', 'tile.plan': '{amt} in diesem Monat', 'tile.goals': '{amt} gespart', 'sts.card': 'So setzt es sich zusammen',
+    'fig.income': 'stetig aus Nebeneinkommen, jeden Monat', 'fig.vault': 'heute im Steuertresor', 'fig.plan': 'zum Leben in diesem Monat',
     'cover.no': 'Nr.', 'cover.issue': 'Ausgabe', 'cover.today': 'Das Tagesbriefing',
     'cover.income.h': 'Jede Quelle, *an einem Ort*', 'cover.income.lede': 'Gehalt und Nebeneinkommen, geglättet zu einer ruhigen Zahl, mit der du leben kannst.',
     'cover.vault.h': 'Zurückgelegt, *nie überrascht*', 'cover.vault.lede': 'Die Steuer auf jede Zahlung, beiseitegelegt, bevor sie ausgegeben werden kann.',

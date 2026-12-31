@@ -333,33 +333,48 @@
       (held > 12 ? '<figcaption class="more">' + esc(t('res.more', { n: num1(held - 12) })) + '</figcaption>' : '') + '</figure>';
   }
 
-  // Editorial covers: a full-bleed photograph per section, with the wordmark, issue date, a numbered kicker and a headline.
+  // Lookbook covers: a collage per section on pale grey. One framed photograph, one that bleeds to the edge,
+  // and a text panel holding the section's headline and the one figure that matters there.
   var COVERS = {
-    today: ['01', 'ed-today.jpg', 'Upper East Side · 7:10 AM', '58% 50%'],
-    income: ['02', 'ed-income.jpg', 'West Village · 4:50 PM', '50% 38%'],
-    vault: ['03', 'ed-vault.jpg', 'The envelope edit · 9:00 AM', '50% 38%'],
-    plan: ['04', 'ed-plan.jpg', 'Upper West Side · 11:20 AM', '50% 32%'],
-    setup: ['05', null, '']
+    income: ['al-call.jpg', '50% 42%', 'ed-income.jpg', '66% 40%'],
+    vault: ['al-desk.jpg', '60% 70%', 'al-ribbon.jpg', '30% 45%'],
+    plan: ['al-flowers.jpg', '50% 40%', 'ed-plan.jpg', '50% 30%']
   };
+  function photo(cls, src, pos) { return '<figure class="' + cls + '"><img src="assets/' + src + '" alt="" style="object-position:' + pos + '"></figure>'; }
   function emph(str) { return esc(str).replace(/\*([^*]+)\*/g, '<em>$1</em>'); }
   function issueText() { return dfmt(today, { weekday: 'long', day: 'numeric', month: 'long' }); }
   function wordmarkHtml() {
     var name = String(state.settings.planName || '').trim() || GENERIC_NAME;
     return name === GENERIC_NAME ? 'Irregular Income <em>Budget</em>' : esc(name);
   }
-  function cover(tab) {
-    var cv = COVERS[tab], kick = t('cover.no') + ' ' + cv[0] + ' · ' + (tab === 'today' ? t('cover.today') : t('tab.' + tab));
-    var head, lede;
-    if (tab === 'today') {
-      var h = new Date().getHours();
-      head = esc(h < 12 ? t('hello.morning') : h < 18 ? t('hello.afternoon') : t('hello.evening'));
-      lede = esc(t('hello.accent'));
-    } else { head = emph(t('cover.' + tab + '.h')); lede = esc(t('cover.' + tab + '.lede')); }
-    if (!cv[1]) return '<header class="cover-plain"><p class="kicker">' + esc(kick) + '</p><h2>' + head + '</h2><p class="lede">' + lede + '</p></header>';
-    return '<header class="cover cover-' + tab + '"><img src="assets/' + cv[1] + '" alt="" style="object-position:' + cv[3] + '">' +
-      '<div class="cover-top"><div><p class="wordmark">' + wordmarkHtml() + '</p><p class="issue">' + esc(issueText()) + '</p></div></div>' +
-      '<div class="cover-inner"><p class="kicker">' + esc(kick) + '</p><h2>' + head + '</h2><p class="lede">' + lede + '</p></div>' +
-      '<span class="caption" aria-hidden="true">' + esc(cv[2]) + '</span></header>';
+  function greeting() { var h = new Date().getHours(); return h < 12 ? t('hello.morning') : h < 18 ? t('hello.afternoon') : t('hello.evening'); }
+  // Today's collage: the answer itself (safe to spend) sits in the middle of the spread.
+  function coverToday(inner) {
+    return '<header class="cover cover-today">' + photo('shot framed a', 'al-walk.jpg', '50% 22%') +
+      '<div class="cover-mid">' + inner + photo('shot framed m', 'ed-today.jpg', '30% 62%') + '</div>' +
+      '<div class="shot-wrap">' + photo('shot bleed b', 'al-cafe.jpg', '50% 30%') + (state.streams.length ? '<button type="button" class="btn paper" data-act="focus-spend">' + esc(t('cover.today.btn')) + '</button>' : '') + '</div></header>';
+  }
+  function cover(tab, fig) {
+    var cv = COVERS[tab], head = emph(t('cover.' + tab + '.h')), lede = esc(t('cover.' + tab + '.lede'));
+    if (!cv) return '<header class="cover-plain"><h2>' + head + '</h2><p class="lede">' + lede + '</p></header>';
+    return '<header class="cover cover-' + tab + '"><div class="cover-text"><h2>' + head + '</h2><p class="lede">' + lede + '</p>' +
+      '<div class="cover-fig"><b class="num">' + esc(fig.value) + '</b><span>' + esc(fig.label) + '</span></div>' +
+      '<button type="button" class="btn" data-act="' + fig.act + '">' + esc(fig.btn) + '</button></div>' +
+      photo('shot framed a', cv[2], cv[3]) + photo('shot bleed b', cv[0], cv[1]) + '</header>';
+  }
+  // Four photo tiles into the rest of the planner, each carrying its live figure.
+  function tiles(c) {
+    var owed = state.entries.reduce(function (n, e) { var st = E.entryStatus(e, today); return n + (st === 'invoiced' || st === 'overdue' ? Number(e.amount) || 0 : 0); }, 0);
+    var saved = state.goals.reduce(function (n, g) { return n + (Number(g.saved) || 0); }, 0), short = c.plan.vaultShortfall;
+    var list = [
+      ['income', 'al-open.jpg', '50% 45%', t('tab.income'), t('tile.income', { amt: fmt(owed) })],
+      ['vault', 'ed-vault.jpg', '40% 30%', t('tab.vault'), short > 50 ? t('vc.short', { amt: fmt(short) }) : short > -1 ? t('vc.onTrack') : t('vc.ahead', { amt: fmt(-short) }), short > 50],
+      ['plan', 'al-market.jpg', '42% 50%', t('tab.plan'), t('tile.plan', { amt: fmt(c.sts.spent.everyday + c.sts.spent.ritual) })],
+      ['plan', 'ed-welcome.jpg', '62% 50%', t('cat.goals'), t('tile.goals', { amt: fmt(saved) })]
+    ];
+    return '<section class="tiles" aria-labelledby="tiles-h"><h2 id="tiles-h">' + esc(t('tile.title')) + '</h2><div class="tile-row">' + list.map(function (x) {
+      return '<button type="button" class="tile" data-tab-go="' + x[0] + '">' + photo('shot', x[1], x[2]) + '<b>' + esc(x[3]) + '</b><span class="num' + (x[5] ? ' bad' : '') + '">' + esc(x[4]) + '</span></button>';
+    }).join('') + '</div></section>';
   }
   // The month as a fine measure: one hairline per day, lived days in ink, Mondays taller, today labelled.
   function monthMeasure(mk) {
@@ -397,7 +412,7 @@
   function renderToday(c) {
     var s = c.sts, res = c.res, mk = E.monthKey(today);
     if (!state.streams.length) {
-      return cover('today') + (nextSteps() || '<div class="empty"><b>' + esc(t('empty.start')) + '</b><span>' + esc(t('empty.startSub')) + '</span><button class="btn" data-act="add-stream">' + esc(t('btn.addStream')) + '</button></div>');
+      return coverToday('<section class="cover-text"><h2>' + esc(greeting()) + '</h2><p class="lede">' + esc(t('hello.accent')) + '</p></section>') + (nextSteps() || '<div class="empty"><b>' + esc(t('empty.start')) + '</b><span>' + esc(t('empty.startSub')) + '</span><button class="btn" data-act="add-stream">' + esc(t('btn.addStream')) + '</button></div>');
     }
     var leftLine = s.left >= 0
       ? th('sts.left', { amt: fmt(s.left), month: mName(mk, true), n: s.daysLeft, rituals: fmt(s.ritualLeft) })
@@ -408,11 +423,11 @@
         (Number(state.settings.businessExpenses) > 0 ? ' ' + t('sts.note.costs', { costs: fmt(state.settings.businessExpenses / 12) }) : '');
     var status = s.left < 0 ? ['bad', t('sts.overPlan')] : s.left < Math.max(0, s.flexible - s.needs.rituals) * 0.15 ? ['warn', t('sts.low')] : ['good', t('sts.onPlan')];
     if (!state.bills.length) status = ['warn', t('sts.noBills')];
-    var hero = cover('today') + nextSteps() + '<div class="hero">' +
-      '<section class="statement" aria-labelledby="sts-h">' +
+    var hero = coverToday('<section class="statement" aria-labelledby="sts-h"><p class="hello">' + esc(greeting()) + '</p>' +
       '<h2 class="big num' + (settleNext ? ' settle' : '') + '" id="sts-h">' + fmt(Math.max(0, s.perWeek)) + '</h2>' +
       '<p class="caption">' + esc(s.left >= 0 ? t('sts.safe') : t('sts.hold')) + '</p>' +
-      '<p class="status-line"><span class="num">' + esc(t('sts.perDay', { amt: fmt(s.perDay) })) + '</span><span class="status ' + status[0] + '"><i></i>' + esc(status[1]) + '</span></p>' +
+      '<p class="status-line"><span class="num">' + esc(t('sts.perDay', { amt: fmt(s.perDay) })) + '</span><span class="status ' + status[0] + '"><i></i>' + esc(status[1]) + '</span></p></section>') + nextSteps() + tiles(c) + '<div class="hero">' +
+      '<section class="card month" aria-labelledby="mo-h"><div class="card-h"><h2 id="mo-h">' + esc(t('sts.card')) + '</h2><span class="label">' + esc(mName(mk, true)) + '</span></div>' +
       '<dl class="facts"><div><dt>' + esc(t('sts.salary')) + '</dt><dd class="num">' + fmt(s.salaryNet) + '<small>' + esc(t('sts.salarySub')) + '</small></dd></div>' +
       '<div><dt>' + esc(t('sts.side')) + '</dt><dd class="num">' + fmt(s.sideSmoothed) + '<small>' + esc(t('sts.sideSub')) + '</small></dd></div>' +
       '<div><dt>' + esc(t('sts.earn')) + '</dt><dd class="num">' + fmt(s.paySelf) + '<small>' + esc(t('sts.earnSub')) + '</small></dd></div></dl>' +
@@ -556,7 +571,7 @@
         return '<div class="line"><div class="nm"><b>' + esc(l[0]) + '</b><span>' + esc(t('late.invoices', { n: l[1].invoices })) + '</span></div><span class="num">' + esc(l[1].avgLate ? t('late.days', { n: l[1].avgLate }) : t('late.onTime')) + '</span>' + pill(l[1].avgLate > 14 ? 'overdue' : l[1].avgLate > 3 ? 'invoiced' : 'paid', t(l[1].avgLate > 14 ? 'late.slow' : l[1].avgLate > 3 ? 'late.bit' : 'late.reliable')) + '</div>';
       }).join('') + '</div>' : '<p class="muted">' + esc(t('late.none')) + '</p>');
 
-    return cover('income') + '<div class="grid"><div class="c12">' + forecastCard + '</div><div class="c12">' + invCard + '</div><div class="c7">' + streamsCard + '</div><div class="c5">' + lateCard + '</div></div>';
+    return cover('income', { value: fmt(c.sts.sideSmoothed), label: t('fig.income'), act: 'add-entry', btn: t('btn.logWork') }) + '<div class="grid"><div class="c12">' + forecastCard + '</div><div class="c12">' + invCard + '</div><div class="c7">' + streamsCard + '</div><div class="c5">' + lateCard + '</div></div>';
   }
 
   // ---------- TAX VAULT ----------
@@ -627,7 +642,7 @@
     }).join('');
     var datesCard = card(esc(t('dates.title')), esc(t('term.YEAR')), '<div class="lines">' + dates + '</div>');
 
-    return cover('vault') + '<div class="grid"><div class="c7">' + rateCard + '</div><div class="c5">' + splitCard + '</div>' +
+    return cover('vault', { value: fmt(state.balances.taxVault), label: t('fig.vault'), act: 'pay-tax', btn: t('btn.logTax') }) + '<div class="grid"><div class="c7">' + rateCard + '</div><div class="c5">' + splitCard + '</div>' +
       '<div class="c6">' + vaultCard + '</div><div class="c6">' + paygCard + '</div>' +
       '<div class="c6">' + gstCard + '</div><div class="c6">' + superCard + '</div>' +
       '<div class="c12">' + datesCard + '</div></div>';
@@ -682,7 +697,7 @@
       fieldHTML({ key: 'buffer_months', label: t('flowc.buffer'), type: 'number', value: state.settings.bufferMonths, step: 1, min: 1, max: 24 }) +
       '</div><p class="small muted" style="margin:0" id="flow_note">' + esc(flowNote(r)) + '</p>');
 
-    return cover('plan') + '<div class="grid"><div class="c12">' + overview + '</div><div class="c6">' + essentials + '</div><div class="c6">' + rituals + '</div><div class="c7">' + goalsCard + '</div><div class="c5">' + flow + '</div></div>';
+    return cover('plan', { value: fmt(s.paySelf), label: t('fig.plan'), act: 'add-goal', btn: t('btn.addGoal') }) + '<div class="grid"><div class="c12">' + overview + '</div><div class="c6">' + essentials + '</div><div class="c6">' + rituals + '</div><div class="c7">' + goalsCard + '</div><div class="c5">' + flow + '</div></div>';
   }
   function flowNote(r) {
     var tot = (Number(r.future) || 0) + (Number(r.goals) || 0) + (Number(r.joy) || 0);
@@ -713,7 +728,7 @@
       [['en', 'English'], ['de', 'Deutsch']].map(function (l) { return '<button data-act="set-lang" data-v="' + l[0] + '" lang="' + l[0] + '" aria-pressed="' + (lang === l[0]) + '">' + l[1] + '</button>'; }).join('') + '</div>';
   }
   function renderWelcome() {
-    return '<section class="welcome" aria-labelledby="welcome-h"><img class="welcome-bg" src="assets/ed-welcome.jpg" alt=""><span class="caption" aria-hidden="true">Upper East Side · Sunday</span><div class="welcome-card">' +
+    return '<section class="welcome" aria-labelledby="welcome-h"><div class="welcome-photo"><img src="assets/ed-welcome.jpg" alt=""></div><div class="welcome-card">' +
       '<div class="welcome-cover"><p class="welcome-eb">' + esc(t('ob.eyebrow')) + ' · ' + esc(issueText()) + '</p><p class="welcome-mark">' + wordmarkHtml() + '</p><h2 id="welcome-h">' + esc(t('ob.title')) + '</h2><p class="welcome-sub">' + esc(t('ob.sub')) + '</p></div>' +
       '<div class="welcome-part"><h3 id="lang-l">' + esc(t('place.language')) + '</h3>' + langPicker() + '</div>' +
       '<div class="welcome-part"><h3>' + esc(t('ob.country')) + '</h3><p class="small muted">' + esc(t('ob.countryHint')) + '</p>' + countryPicker() + '</div>' +
@@ -789,8 +804,7 @@
       console.error(e);
       html = '<div class="empty"><b>' + esc(t('err.render')) + '</b><span>' + esc(e.message) + '</span><button class="btn" data-act="export">' + esc(t('btn.backup')) + '</button></div>';
     }
-    var viewEl = document.getElementById('view'), bannerEl = document.getElementById('banner');
-    viewEl.before(bannerEl); // the banner sits under the section cover; park it outside before the view is replaced
+    var viewEl = document.getElementById('view');
     viewEl.innerHTML = html;
     settleNext = false;
     if (focusId) { var f = document.getElementById(focusId); if (f) f.focus({ preventScroll: true }); }
@@ -799,7 +813,6 @@
       && !noteHidden() ? '<aside class="note" aria-labelledby="note-h"><div class="note-in"><h2 id="note-h">' + esc(t('note.title')) + '</h2>' +
         '<p>' + esc(t('note.body')) + '</p>' +
         '<div class="acts"><button class="btn sm" data-act="start-fresh">' + esc(t('btn.startOwn')) + '</button><button type="button" class="hide" data-act="hide-note">' + ICON_X + esc(t('btn.hide')) + '</button></div></div></aside>' : '');
-    var cvEl = viewEl.querySelector(':scope > .cover, :scope > .cover-plain'); if (cvEl) cvEl.after(bannerEl);
     var sn = document.querySelector('[data-act="show-note"]'); if (sn) sn.hidden = !(state.sample && noteHidden());
     // Static chrome: tabs, tagline, footer and the masthead language switch.
     document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.dataset.i18n); });
@@ -809,7 +822,7 @@
       b.setAttribute('aria-selected', String(on));
       if (on && b.parentNode.scrollWidth > b.parentNode.clientWidth) b.parentNode.scrollLeft = b.offsetLeft - (b.parentNode.clientWidth - b.offsetWidth) / 2;
     });
-    document.getElementById('mast-date').textContent = t('cover.issue') + ' · ' + issueText();
+    document.getElementById('mast-date').textContent = issueText();
     document.getElementById('footer-rates').textContent = t('foot.rates', { YEAR: baseYear() });
     showName(state.settings.planName);
     setStatus();
@@ -833,10 +846,10 @@
     return [
       { key: 'tabs', tab: 'today', sel: 'nav.tabs' },
       { key: 'streams', tab: 'income', sel: '[data-act="add-stream"]', card: 1 },
-      { key: 'work', tab: 'income', sel: '[data-act="add-entry"]', card: 1 },
+      { key: 'work', tab: 'income', sel: '.card [data-act="add-entry"]', card: 1 },
       { key: 'vault', tab: 'vault', sel: '.hero-main' },
       { key: 'bills', tab: 'plan', sel: '[data-act="add-bill"]', card: 1 },
-      { key: 'goals', tab: 'plan', sel: '[data-act="add-goal"]', card: 1 },
+      { key: 'goals', tab: 'plan', sel: '.card [data-act="add-goal"]', card: 1 },
       { key: 'place', tab: 'setup', sel: '.countries', card: 1 },
       { key: 'data', tab: 'setup', sel: '[data-act="dl-xlsx"]', card: 1 },
       { key: state.sample ? 'homeSample' : 'home', tab: 'today', sel: '.steps, .statement' }
@@ -1185,6 +1198,7 @@
     'ob-start': function () { state.settings.onboarded = true; view = 'today'; commit('', true); window.scrollTo(0, 0); },
     'hide-steps': function () { state.settings.stepsHidden = true; commit('', true); },
     'tour-start': function () { startTour(); },
+    'focus-spend': function () { var f = document.getElementById('sp_amt'); if (f) { f.closest('.card').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); f.focus({ preventScroll: true }); } },
     'tour-next': function () { if (tourStep >= tourSteps().length - 1) endTour(); else showTour(tourStep + 1); },
     'tour-prev': function () { if (tourStep > 0) showTour(tourStep - 1); },
     'tour-end': function () { endTour(); },
