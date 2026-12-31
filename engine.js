@@ -502,7 +502,8 @@ var SwellEngine = (function () {
     if (a <= left + extra) return { level: 'surplus', fromMonth: round2(left), fromSurplus: round2(a - left), surplusLeft: round2(extra - (a - left)) };
     var free = Math.max(0, c.sts.flexible - c.sts.needs.rituals);
     if (free < 20) return { level: 'no', short: round2(a - left) };
-    var monthly = Math.max(10, Math.round(Math.min(free * 0.25, a) / 10) * 10), n = Math.ceil(a / monthly);
+    var short = a - left - extra; // only what this month and the surplus can't cover has to be saved for
+    var monthly = Math.max(10, Math.round(Math.min(free * 0.25, short) / 10) * 10), n = Math.ceil(short / monthly);
     return { level: 'save', short: round2(a - left - extra), monthly: monthly, months: n, by: addMonths(monthKey(today), n) };
   }
 

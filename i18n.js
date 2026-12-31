@@ -83,7 +83,7 @@ var SwellI18n = (function () {
     'afford.title': 'Can I *afford it?*', 'afford.label': 'What does it cost?', 'afford.hint': 'Type a price. You’ll get a straight answer from your own numbers.', 'afford.enter': 'Type a price as a number, like 450.',
     'afford.yes': 'Yes. Enjoy it.', 'afford.yesBody': 'You’d still have {left} free for the rest of {month}, with bills, goals and tax covered.',
     'afford.surplus': 'Yes, using a little surplus.', 'afford.surplusBody': '{free} comes from this month and {extra} from your surplus. Your {n}-month buffer stays whole.', 'afford.surplusOnly': '{extra} would come from your surplus. Your {n}-month buffer stays whole.',
-    'afford.save': 'Not yet, but soon.', 'afford.saveBody': 'It’s {short} more than what’s free right now. Putting aside {monthly} a month gets you there by {date}.', 'afford.goal': 'Make it a goal',
+    'afford.save': 'Not yet, but soon.', 'afford.saveBody': 'What’s free now covers part of it. Put aside {monthly} a month and the other {short} is there by {date}.', 'afford.goal': 'Make it a goal',
     'afford.no': 'Not this month.', 'afford.noBody': 'It’s {short} more than what’s free, and this month’s pay is already spoken for.',
     'hist.title': 'Your last 12 months', 'hist.label': 'Side income received', 'hist.total': 'Total', 'hist.avg': 'Average month', 'hist.best': 'Best month', 'hist.low': 'Leanest month', 'hist.aria': 'Side income received each month over the last twelve months, {total} in total.',
     'ics.note': 'From your Irregular Income Budget. Check the exact date with your tax authority.',

@@ -175,7 +175,7 @@
     'afford.title': 'Kann ich mir das *leisten?*', 'afford.label': 'Was kostet es?', 'afford.hint': 'Gib einen Preis ein. Du bekommst eine klare Antwort aus deinen eigenen Zahlen.', 'afford.enter': 'Gib den Preis als Zahl ein, zum Beispiel 450.',
     'afford.yes': 'Ja. Gönn es dir.', 'afford.yesBody': 'Danach bleiben dir noch {left} frei für den Rest im {month}. Rechnungen, Ziele und Steuern sind gedeckt.',
     'afford.surplus': 'Ja, mit etwas Überschuss.', 'afford.surplusBody': '{free} kommen aus diesem Monat und {extra} aus deinem Überschuss. Dein Puffer für {n} Monate bleibt unberührt.', 'afford.surplusOnly': '{extra} kämen aus deinem Überschuss. Dein Puffer für {n} Monate bleibt unberührt.',
-    'afford.save': 'Noch nicht, aber bald.', 'afford.saveBody': 'Es sind {short} mehr, als gerade frei ist. Mit {monthly} im Monat hast du es bis {date} zusammen.', 'afford.goal': 'Als Ziel anlegen',
+    'afford.save': 'Noch nicht, aber bald.', 'afford.saveBody': 'Was gerade frei ist, deckt einen Teil. Mit {monthly} im Monat sind die übrigen {short} bis {date} da.', 'afford.goal': 'Als Ziel anlegen',
     'afford.no': 'Nicht in diesem Monat.', 'afford.noBody': 'Es sind {short} mehr, als frei ist, und das Geld für diesen Monat ist schon verplant.',
     'hist.title': 'Deine letzten 12 Monate', 'hist.label': 'Erhaltenes Nebeneinkommen', 'hist.total': 'Gesamt', 'hist.avg': 'Durchschnitt', 'hist.best': 'Bester Monat', 'hist.low': 'Schwächster Monat', 'hist.aria': 'Erhaltenes Nebeneinkommen pro Monat in den letzten zwölf Monaten, insgesamt {total}.',
     'ics.note': 'Aus deinem Irregular Income Budget. Prüfe das genaue Datum bei deiner Steuerbehörde.',

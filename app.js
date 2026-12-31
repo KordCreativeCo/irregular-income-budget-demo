@@ -566,7 +566,7 @@
       : a.level === 'surplus' ? t(a.fromMonth > 0 ? 'afford.surplusBody' : 'afford.surplusOnly', { free: fmt(a.fromMonth), extra: fmt(a.fromSurplus), n: c.res.targetMonths })
       : a.level === 'save' ? t('afford.saveBody', { short: fmt(a.short), monthly: fmt(a.monthly), date: dfmt(a.by + '-01', { month: 'long', year: 'numeric' }) }) : t('afford.noBody', { short: fmt(a.short) });
     return '<p class="afford-head">' + esc(head) + '</p><p class="afford-body">' + esc(body) + '</p>' +
-      (a.level === 'save' ? '<button type="button" class="btn ghost sm" data-act="afford-goal" data-target="' + amt + '" data-monthly="' + a.monthly + '">' + esc(t('afford.goal')) + '</button>' : '');
+      (a.level === 'save' ? '<button type="button" class="btn ghost sm" data-act="afford-goal" data-target="' + Math.ceil(a.short) + '" data-monthly="' + a.monthly + '">' + esc(t('afford.goal')) + '</button>' : '');
   }
   function affordCard(c) {
     return '<section class="afford" aria-labelledby="af-h"><h2 id="af-h">' + emph(t('afford.title')) + '</h2>' +
@@ -988,7 +988,7 @@
   function placeTour(scroll) {
     var root = document.getElementById('tour-root'); if (tourStep === null || !root.firstChild) return;
     var el = tourTarget(tourSteps()[tourStep]);
-    if (scroll && el !== document.querySelector('nav.tabs')) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 24, behavior: 'instant' });
+    if (scroll && el !== document.querySelector('nav.tabs')) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - document.querySelector('.mast').offsetHeight - 24, behavior: 'instant' }); // clear of the sticky header
     else if (scroll) window.scrollTo({ top: 0, behavior: 'instant' });
     var r = el.getBoundingClientRect(), vh = window.innerHeight, vw = window.innerWidth, pad = 6;
     var top = Math.max(0, r.top - pad), bottom = Math.min(vh, r.bottom + pad);
